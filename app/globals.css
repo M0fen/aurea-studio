@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+@layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+  }
+}
+
 @theme {
   --color-gold: #D4AF37;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;

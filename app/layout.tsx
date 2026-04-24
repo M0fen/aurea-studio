@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import StoreProvider from "@/app/components/StoreProvider";
 import SiteShell from "@/app/components/SiteShell";
+import CustomCursor from "@/app/components/CustomCursor";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -27,6 +28,7 @@ export default function RootLayout({
   return (
     <html lang="es" className={`${inter.variable} ${playfair.variable} h-full antialiased scroll-smooth`}>
       <body className="min-h-full flex flex-col font-sans bg-white text-black selection:bg-black selection:text-white">
+        <CustomCursor />
         <StoreProvider>
           <SiteShell>
             {children}

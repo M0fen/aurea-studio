@@ -32,8 +32,12 @@ export default function HomePage() {
           <h3 className="font-serif text-3xl md:text-5xl text-center mb-6">Últimas Creaciones</h3>
           <div className="w-px h-14 bg-gray-200" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-          {FEATURED_PRODUCTS.map(p => <ProductCard key={p.id} product={p} />)}
+        <div className="flex overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 md:gap-8 snap-x snap-mandatory pb-8 -mx-5 px-5 sm:mx-0 sm:px-0 scrollbar-hide">
+          {FEATURED_PRODUCTS.map(p => (
+            <div key={p.id} className="min-w-[85%] sm:min-w-0 snap-center">
+              <ProductCard product={p} />
+            </div>
+          ))}
         </div>
         <div className="mt-16 flex justify-center">
           <Link href="/colecciones/alta-joyeria" className="flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] pb-1 border-b border-black/20 hover:border-black transition-colors">

@@ -20,6 +20,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
       <AuthModal />
       <CheckoutModal />
       <Lightbox />
+      <ConciergeModal />
     </>
   );
 }
@@ -36,56 +37,134 @@ function SiteHeader() {
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const searchResults = React.useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const q = searchQuery.toLowerCase();
+    return COLLECTIONS.flatMap(c => c.products).filter(p => 
+      p.title.toLowerCase().includes(q) || p.material.toLowerCase().includes(q)
+    );
+  }, [searchQuery]);
+
   return (
     <>
-      {/* Mobile Drawer */}
-      <div className={`fixed inset-0 z-[100] bg-white transition-transform duration-500 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex flex-col h-full px-6 py-8">
-          <div className="flex justify-between items-center mb-12">
-            <span className="font-serif text-2xl italic">Menú</span>
-            <button onClick={() => setMenuOpen(false)}><X size={24} strokeWidth={1.5} /></button>
-          </div>
-          <div className="flex flex-col gap-6">
-            {COLLECTIONS.map(c => (
-              <Link key={c.slug} href={`/colecciones/${c.slug}`} onClick={() => setMenuOpen(false)} className="text-xl font-serif border-b border-gray-100 pb-3">
-                {c.title}
-              </Link>
-            ))}
-            <Link href="/perfil" onClick={() => setMenuOpen(false)} className="text-xl font-serif border-b border-gray-100 pb-3">Mi Perfil</Link>
-          </div>
+      {/* Mobile Fullscreen Menu */}
+      <div className={`fixed inset-0 z-[100] bg-white transition-all duration-500 flex flex-col ${menuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
+        <div className="flex justify-between items-center px-6 py-8 border-b border-gray-100">
+          <span className="font-serif text-2xl italic">Menú Principal</span>
+          <button onClick={() => setMenuOpen(false)} className="p-2 -mr-2"><X size={28} strokeWidth={1} /></button>
+        </div>
+        <div className="flex flex-col flex-1 px-6 py-10 gap-8 overflow-y-auto pb-32">
+          {COLLECTIONS.map(c => (
+            <Link key={c.slug} href={`/colecciones/${c.slug}`} onClick={() => setMenuOpen(false)} className="text-3xl font-serif">
+              {c.title}
+            </Link>
+          ))}
+          <div className="w-full h-px bg-gray-100 my-4" />
+          <Link href="/perfil" onClick={() => setMenuOpen(false)} className="text-xl font-serif text-gray-500">Mi Perfil</Link>
+          <button onClick={() => { setMenuOpen(false); setConciergeOpen(true); }} className="text-xl font-serif text-gray-500 text-left">Agendar Cita</button>
         </div>
       </div>
 
-      {/* Navbar */}
+      {/* Global Search Overlay */}
+      {searchOpen && (
+        <div className="fixed inset-0 z-[150] bg-white flex flex-col p-6 md:p-12 animate-in fade-in duration-300">
+          <div className="flex justify-between items-center mb-10 max-w-[1400px] mx-auto w-full">
+            <span className="font-serif text-xl italic text-gray-400">Buscar en Aurea</span>
+            <button onClick={() => setSearchOpen(false)} className="text-black hover:text-gray-500 transition-colors"><X size={28} strokeWidth={1} /></button>
+          </div>
+          <div className="max-w-3xl mx-auto w-full flex-1 flex flex-col">
+            <div className="relative mb-12">
+              <input 
+                autoFocus
+                type="text" 
+                placeholder="Busca por joya, material o colección..." 
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="w-full text-2xl md:text-4xl font-serif border-0 border-b-2 border-gray-200 bg-transparent py-4 focus:ring-0 focus:border-black outline-none placeholder:text-gray-300"
+              />
+              <Search size={28} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-300" />
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {searchQuery.trim() !== "" && searchResults.length === 0 && (
+                <p className="text-center text-gray-400 mt-10">No encontramos resultados para "{searchQuery}"</p>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                {searchResults.map(p => (
+                  <Link key={p.id} href={`/producto/${p.id}`} onClick={() => setSearchOpen(false)} className="flex gap-4 group items-center">
+                    <div className="relative w-20 h-20 bg-gray-50 shrink-0"><Image src={p.image} alt={p.title} fill className="object-cover group-hover:scale-105 transition-transform" /></div>
+                    <div>
+                      <h4 className="text-base font-serif group-hover:underline decoration-1 underline-offset-4">{p.title}</h4>
+                      <p className="text-xs text-gray-500 mt-1">{formatCOP(p.price)}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Navbar (Minimal on Mobile, Full on Desktop) */}
       <nav className={`fixed top-0 w-full z-50 transition-all duration-500 ${scrolled ? "bg-white/90 backdrop-blur-md shadow-[0_1px_0_0_rgba(0,0,0,0.05)] py-4" : "bg-transparent py-6"}`}>
         <div className="max-w-[1400px] mx-auto px-5 md:px-10 flex justify-between items-center">
           <div className="flex-1 flex items-center gap-6">
-            <button className="md:hidden" onClick={() => setMenuOpen(true)}><Menu size={22} strokeWidth={1.5} /></button>
             <div className="hidden md:flex gap-7 text-[11px] uppercase tracking-[0.18em] font-light">
               <Link href="/colecciones/alta-joyeria" className="hover:text-gray-500 transition-colors">Alta Joyería</Link>
               <Link href="/colecciones/inversion" className="hover:text-gray-500 transition-colors">Inversión</Link>
               <Link href="/colecciones/el-taller" className="hover:text-gray-500 transition-colors">El Taller</Link>
             </div>
+            {/* Logo on mobile is centered, flex-1 helps balance but on mobile we hide left side */}
           </div>
-          <div className="flex-1 flex justify-center">
-            <Link href="/" className="font-serif text-xl md:text-3xl italic tracking-widest">Aurea Studio</Link>
+          <div className="flex-1 flex justify-center md:justify-center w-full absolute md:relative left-0 right-0 md:left-auto md:right-auto text-center pointer-events-none md:pointer-events-auto">
+            <Link href="/" className="font-serif text-2xl md:text-3xl italic tracking-widest pointer-events-auto">Aurea Studio</Link>
           </div>
           <div className="flex-1 flex justify-end gap-4 md:gap-5 items-center">
-            <button className="hover:text-gray-500 transition-colors hidden sm:block"><Search size={19} strokeWidth={1.5} /></button>
-            <Link href="/perfil" className="hover:text-gray-500 transition-colors hidden sm:flex items-center gap-1.5">
+            {/* Desktop Actions */}
+            <button onClick={() => setSearchOpen(true)} className="hover:text-gray-500 transition-colors hidden md:block"><Search size={19} strokeWidth={1.5} /></button>
+            <Link href="/perfil" className="hover:text-gray-500 transition-colors hidden md:flex items-center gap-1.5">
               <User size={19} strokeWidth={1.5} />
             </Link>
-            <button className="relative hover:text-gray-500 transition-colors hidden sm:block">
+            <button className="relative hover:text-gray-500 transition-colors hidden md:block">
               <Heart size={19} strokeWidth={1.5} />
               {wishlist.length > 0 && <span className="absolute -top-1.5 -right-1.5 bg-black text-white text-[8px] w-3.5 h-3.5 rounded-full flex items-center justify-center">{wishlist.length}</span>}
             </button>
-            <button className="relative hover:text-gray-500 transition-colors" onClick={() => setCartOpen(true)}>
+            <button className="relative hover:text-gray-500 transition-colors hidden md:block" onClick={() => setCartOpen(true)}>
               <ShoppingCart size={19} strokeWidth={1.5} />
               {cartCount > 0 && <span className="absolute -top-1.5 -right-1.5 bg-black text-white text-[8px] w-3.5 h-3.5 rounded-full flex items-center justify-center">{cartCount}</span>}
             </button>
+            {/* Mobile Actions (e.g. only Cart or hidden completely since Bottom Bar handles it) */}
+            <button onClick={() => setSearchOpen(true)} className="md:hidden p-2 -mr-2 text-black"><Search size={22} strokeWidth={1.5} /></button>
           </div>
         </div>
       </nav>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <div className="md:hidden fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-xl border-t border-gray-100 z-50 px-6 py-4 pb-safe flex justify-between items-center shadow-[0_-5px_15px_rgba(0,0,0,0.02)]">
+        <button onClick={() => setMenuOpen(true)} className="flex flex-col items-center gap-1 text-gray-500 hover:text-black">
+          <Menu size={22} strokeWidth={1.5} />
+          <span className="text-[9px] uppercase tracking-widest">Menú</span>
+        </button>
+        <Link href="/colecciones/alta-joyeria" className="flex flex-col items-center gap-1 text-gray-500 hover:text-black">
+          <div className="w-5 h-5 flex items-center justify-center border border-current rounded-sm">
+            <div className="w-2.5 h-2.5 bg-current rounded-sm"/>
+          </div>
+          <span className="text-[9px] uppercase tracking-widest">Joyas</span>
+        </Link>
+        <Link href="/perfil" className="flex flex-col items-center gap-1 text-gray-500 hover:text-black">
+          <User size={22} strokeWidth={1.5} />
+          <span className="text-[9px] uppercase tracking-widest">Perfil</span>
+        </Link>
+        <button className="relative flex flex-col items-center gap-1 text-gray-500 hover:text-black" onClick={() => setCartOpen(true)}>
+          <div className="relative">
+            <ShoppingCart size={22} strokeWidth={1.5} />
+            {cartCount > 0 && <span className="absolute -top-1 -right-2 bg-black text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center border border-white">{cartCount}</span>}
+          </div>
+          <span className="text-[9px] uppercase tracking-widest">Carrito</span>
+        </button>
+      </div>
     </>
   );
 }
@@ -221,7 +300,7 @@ function CheckoutModal() {
 
 /* ─── LIGHTBOX ───────────────────────────────────────────────────── */
 function Lightbox() {
-  const { lightbox: p, setLightbox, setCheckoutProduct } = useStore();
+  const { lightbox: p, setLightbox, addToCart } = useStore();
   if (!p) return null;
   return (
     <div className="fixed inset-0 z-[300] bg-white/80 backdrop-blur-xl flex items-center justify-center p-4 md:p-12" onClick={() => setLightbox(null)}>
@@ -232,8 +311,41 @@ function Lightbox() {
           <h3 className="font-serif text-3xl mb-2">{p.title}</h3>
           <p className="text-xs uppercase tracking-widest text-gray-500 mb-4">{p.material}</p>
           <p className="text-xl font-medium mb-6">{formatCOP(p.price)}</p>
-          <button onClick={() => { setLightbox(null); setCheckoutProduct(p); }} className="bg-black text-white font-serif py-3 px-8 hover:bg-gray-800 transition-colors text-sm">Adquirir Pieza</button>
+          <div className="space-y-3">
+            <button onClick={() => { setLightbox(null); addToCart(p); }} className="w-full bg-black text-white font-serif py-3 px-8 hover:bg-gray-800 transition-colors text-sm">Añadir al carrito</button>
+            <Link href={`/producto/${p.id}`} onClick={() => setLightbox(null)} className="block w-full border border-black text-black font-serif py-3 px-8 hover:bg-gray-50 transition-colors text-sm text-center">Ver Detalles</Link>
+          </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── CONCIERGE MODAL ────────────────────────────────────────────── */
+function ConciergeModal() {
+  const { conciergeOpen, setConciergeOpen } = useStore();
+  if (!conciergeOpen) return null;
+  return (
+    <div className="fixed inset-0 z-[400] bg-black/60 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setConciergeOpen(false)}>
+      <div className="bg-white w-full max-w-lg p-10 shadow-2xl relative" onClick={e => e.stopPropagation()}>
+        <button onClick={() => setConciergeOpen(false)} className="absolute top-4 right-4 text-gray-300 hover:text-black"><X size={22} strokeWidth={1.5} /></button>
+        
+        <div className="text-center mb-8">
+          <span className="text-[10px] tracking-[0.3em] uppercase text-gray-400 block mb-2">Servicio Exclusivo</span>
+          <h3 className="font-serif text-3xl">Cita Privada</h3>
+          <p className="text-sm text-gray-500 font-light mt-4">Un maestro joyero le guiará a través de nuestras colecciones, opciones de personalización y metales preciosos.</p>
+        </div>
+
+        <div className="space-y-4">
+          <button className="w-full flex items-center justify-center gap-3 border border-black py-4 hover:bg-black hover:text-white transition-colors">
+            <span className="text-xs uppercase tracking-widest font-medium">Videollamada con Asesor</span>
+          </button>
+          <button className="w-full flex items-center justify-center gap-3 border border-gray-200 py-4 hover:border-black transition-colors">
+            <span className="text-xs uppercase tracking-widest font-medium">Cita en Boutique (Bogotá)</span>
+          </button>
+        </div>
+
+        <p className="text-[10px] text-center text-gray-400 mt-8">Al agendar, nuestro equipo de conserjería se pondrá en contacto en menos de 2 horas para confirmar disponibilidad.</p>
       </div>
     </div>
   );

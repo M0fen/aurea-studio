@@ -10,9 +10,9 @@ type StoreCtx = {
   logout: () => void;
   /* Cart */
   cart: CartItem[];
-  addToCart: (p: Product) => void;
-  removeFromCart: (id: number) => void;
-  updateQty: (id: number, delta: number) => void;
+  addToCart: (p: Product, engraving?: string) => void;
+  removeFromCart: (id: number, engraving?: string) => void;
+  updateQty: (id: number, delta: number, engraving?: string) => void;
   cartTotal: number;
   cartCount: number;
   /* Wishlist */
@@ -28,6 +28,8 @@ type StoreCtx = {
   setCheckoutProduct: (p: Product | null) => void;
   lightbox: Product | null;
   setLightbox: (p: Product | null) => void;
+  conciergeOpen: boolean;
+  setConciergeOpen: (v: boolean) => void;
 };
 
 const Ctx = createContext<StoreCtx | null>(null);
@@ -42,6 +44,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   const [authOpen, setAuthOpen] = useState(false);
   const [checkoutProduct, setCheckoutProduct] = useState<Product | null>(null);
   const [lightbox, setLightbox] = useState<Product | null>(null);
+  const [conciergeOpen, setConciergeOpen] = useState(false);
 
   // Hydrate from localStorage
   useEffect(() => {
@@ -67,16 +70,19 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
 
   // Lock scroll when modals open
   useEffect(() => {
-    document.body.style.overflow = (cartOpen || authOpen || checkoutProduct || lightbox) ? "hidden" : "";
-  }, [cartOpen, authOpen, checkoutProduct, lightbox]);
+    document.body.style.overflow = (cartOpen || authOpen || checkoutProduct || lightbox || conciergeOpen) ? "hidden" : "";
+  }, [cartOpen, authOpen, checkoutProduct, lightbox, conciergeOpen]);
 
   const login = () => { setUser({ name: "Cliente VIP", email: "vip@aureastudio.com" }); setAuthOpen(false); };
   const logout = () => setUser(null);
 
-  const addToCart = (p: Product) => {
+  const addToCart = (p: Product, engraving?: string) => {
     setCart(prev => {
-      const exists = prev.find(i => i.id === p.id);
-      return exists ? prev.map(i => i.id === p.id ? { ...i, qty: i.qty + 1 } : i) : [...prev, { ...p, qty: 1 }];
+      // Find item with same id AND same engraving
+      const exists = prev.find(i => i.id === p.id && i.engraving === engraving);
+      return exists 
+        ? prev.map(i => (i.id === p.id && i.engraving === engraving) ? { ...i, qty: i.qty + 1 } : i) 
+        : [...prev, { ...p, qty: 1, engraving }];
     });
     setCheckoutProduct(null);
     setCartOpen(true);
@@ -93,7 +99,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   if (!mounted) return null;
 
   return (
-    <Ctx.Provider value={{ user, login, logout, cart, addToCart, removeFromCart, updateQty, cartTotal, cartCount, wishlist, toggleWish, isWished, cartOpen, setCartOpen, authOpen, setAuthOpen, checkoutProduct, setCheckoutProduct, lightbox, setLightbox }}>
+    <Ctx.Provider value={{ user, login, logout, cart, addToCart, removeFromCart, updateQty, cartTotal, cartCount, wishlist, toggleWish, isWished, cartOpen, setCartOpen, authOpen, setAuthOpen, checkoutProduct, setCheckoutProduct, lightbox, setLightbox, conciergeOpen, setConciergeOpen }}>
       {children}
     </Ctx.Provider>
   );
